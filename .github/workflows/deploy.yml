@@ -1,0 +1,31 @@
+name: Deploy to Cloud Functions
+
+permissions:
+  id-token: write
+
+on:
+    workflow_dispatch:  # Manually trigger the workflow
+    # push: # Triggers workflow on push to 'main' branch
+    #     branches: [main]
+
+jobs: # Sequence of jobs for this workflow
+  deploy: # Name of the job
+      runs-on: ubuntu-latest # Specify virtual machine for running the job
+      steps: # Sequence of steps for this job
+      - name: 'Checkout' # Checkout repo to virtual machine
+        uses: 'actions/checkout@v3'
+
+      - name: 'Google auth' # Authenticate with GCP
+        id: 'auth'
+        uses: 'google-github-actions/auth@v1'
+        with:
+          workload_identity_provider: '${{ secrets.WIF_PROVIDER }}'
+          service_account: '${{ secrets.WIF_SERVICE_ACCOUNT }}'
+
+      - name: Deploy hello_world_function # Deploy using gcloud functions
+        run: |
+          gcloud functions deploy hello_world_function \
+          --region europe-west1 \
+          --source cloud_functions/hello_world \
+          --trigger-http \
+          --runtime python39   
